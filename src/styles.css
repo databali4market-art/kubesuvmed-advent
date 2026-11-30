@@ -568,3 +568,6 @@ details.rules p { margin: 6px 0 0; }
 .story-photos .sp1 { grid-column: 1 / -1; transform: rotate(-1deg); }
 .story-photos .sp2 { transform: rotate(1.5deg); }
 .story-photos .sp3 { border-radius: 14px !important; transform: rotate(-1.5deg); }
+/* testovací režim (?test=…) */
+.preview-bar.test { background: #f6e3c4; color: var(--honey-deep); }
+.preview-bar.test button { border-color: rgba(110, 74, 34, .4); }

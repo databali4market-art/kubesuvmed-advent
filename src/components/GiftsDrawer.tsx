@@ -4,7 +4,6 @@ import type { Door, User } from '../types';
 import { typeIcon } from './Honeycomb';
 import { LABELS } from './DoorModal';
 import { NEWSLETTER_CONSENT } from '../config';
-import { availableDay } from '../content';
 
 interface Props {
   open: boolean;
@@ -16,9 +15,11 @@ interface Props {
   onCopy: (code: string) => void;
   onLogout: () => void;
   onNewsletter: (v: boolean) => void;
+  /** dnešní (případně simulovaný) den – kvůli platnosti kódů */
+  today: number;
 }
 
-export function GiftsDrawer({ open, user, newsletter, doors, onClose, onPick, onCopy, onLogout, onNewsletter }: Props) {
+export function GiftsDrawer({ open, user, newsletter, doors, onClose, onPick, onCopy, onLogout, onNewsletter, today }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -27,7 +28,6 @@ export function GiftsDrawer({ open, user, newsletter, doors, onClose, onPick, on
   }, [open]);
   const sorted = [...doors].sort((a, b) => a.day - b.day);
   const codes = sorted.filter((d) => d.code || d.password);
-  const today = availableDay();
 
   return (
     <dialog ref={ref} className="drawer" aria-labelledby="gifts-title" onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>

@@ -62,6 +62,11 @@ Musí udělat majitel účtu (cca 5 minut), zbytek zařídí automatické nasaze
 - [ ] Google Cloud → OAuth klient → redirect URI `https://advent.kubesuvmed.cz/__/auth/handler`.
 - [ ] Založit větev `produkce` z hotového `main` (tím se nasadí ostrý web).
 
+## Finální test na ostré doméně (30. 11.)
+
+- [ ] Projít test podle testovacího odkazu (klíč `TEST_KEY` v `src/config.ts`): `https://advent.kubesuvmed.cz/?test=KLÍČ` (stav k 24. 12.), `&datum=8` (soutěž), `&datum=2` (platné kódy).
+- [ ] **Po testech** klíč vyměnit nebo testovací režim odebrat (klíč je technicky součástí stránky). Testovací otevírání a odpovědi se ukládají odděleně (`openedPreview`, `entries/…_nahled_…`) a do exportu soutěže se nepočítají; testovací účty se ale objeví v exportu kontaktů.
+
 ## Spuštění
 
 - [ ] Vyzkoušet přihlášení přes Google na ostré doméně (i na iPhonu / v Safari).
