@@ -1,12 +1,13 @@
 /**
  * Přihlášení a ukládání postupu.
- *  - S Firebase: přihlášení přes Google + Firestore (users/{uid}, entries/{uid}_{den}).
+ *  - S Firebase: přihlášení přes Google nebo odkazem do e-mailu + Firestore (users/{uid}, entries/{uid}_{den}).
  *  - Bez Firebase (ukázkový režim): přihlášení e-mailem bez ověření, data v localStorage.
  */
 import { FIREBASE, NEWSLETTER_CONSENT, firebaseEnabled } from './config';
 import type { Progress, User } from './types';
 
 const NEWSLETTER_KEY = 'kmed-newsletter-optin';
+const EMAIL_KEY = 'kmed-email-for-signin';
 const LOCAL_USER = 'kmed-local-user';
 const localKey = (uid: string, preview: boolean) => `kmed-progress-${preview ? 'nahled' : 'live'}-${uid}`;
 
@@ -15,8 +16,10 @@ export interface Backend {
   /** spustí sledování přihlášení; vrací funkci pro odhlášení odběru */
   watch(cb: (u: User | null) => void): Promise<() => void>;
   signInGoogle(newsletter: boolean): Promise<void>;
-  /** jen ukázkový režim bez Firebase: přihlášení e-mailem bez ověření */
-  signInEmail(email: string, newsletter: boolean): Promise<void>;
+  /** Firebase: pošle přihlašovací odkaz do e-mailu ('sent'); ukázkový režim: rovnou přihlásí ('signed-in') */
+  signInEmail(email: string, newsletter: boolean): Promise<'sent' | 'signed-in'>;
+  /** dokončí přihlášení, pokud byla stránka otevřena z odkazu v e-mailu */
+  completeEmailLink(): Promise<boolean>;
   signOut(): Promise<void>;
   load(u: User, preview: boolean): Promise<Progress>;
   markOpened(u: User, day: number, preview: boolean): Promise<void>;
@@ -50,7 +53,9 @@ function localBackend(): Backend {
       try { localStorage.setItem(LOCAL_USER, JSON.stringify(u)); } catch { /* */ }
       const p = getP(u, false); p.newsletter = p.newsletter || newsletter; setP(u, false, p);
       listener?.(u);
+      return 'signed-in';
     },
+    async completeEmailLink() { return false; },
     async signOut() { try { localStorage.removeItem(LOCAL_USER); } catch { /* */ } listener?.(null); },
     async load(u, preview) { return getP(u, preview); },
     async markOpened(u, day, preview) { const p = getP(u, preview); p.opened[day] ||= new Date().toISOString(); setP(u, preview, p); },
@@ -125,7 +130,35 @@ function firebaseBackend(): Backend {
         throw new Error(humanError(code));
       }
     },
-    async signInEmail() { throw new Error('Přihlásit se jde jen přes Google.'); },
+    async signInEmail(email, newsletter) {
+      const { a, auth } = await sdk;
+      // po kliknutí na odkaz se uživatel vrátí na úvod kalendáře (doména musí být v Authorized domains)
+      const url = new URL(location.origin + import.meta.env.BASE_URL);
+      url.searchParams.set('prihlaseni', '1');
+      try { await auth.sendSignInLinkToEmail(a, email, { url: url.href, handleCodeInApp: true }); }
+      catch (e) { throw new Error(humanError((e as { code?: string }).code || '')); }
+      try { localStorage.setItem(EMAIL_KEY, email); localStorage.setItem(NEWSLETTER_KEY, newsletter ? '1' : '0'); } catch { /* */ }
+      return 'sent';
+    },
+    async completeEmailLink() {
+      const { a, auth } = await sdk;
+      const href = location.href;
+      if (!auth.isSignInWithEmailLink(a, href)) return false;
+      let email: string | null = null;
+      try { email = localStorage.getItem(EMAIL_KEY); } catch { /* */ }
+      // odkaz otevřený na jiném zařízení / v jiném prohlížeči – e-mail si musíme vyžádat znovu
+      if (!email) email = window.prompt('Pro dokončení přihlášení zadejte prosím e-mail, na který přišel odkaz:');
+      const clean = new URL(href);
+      ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'prihlaseni', 'tenantId'].forEach((k) => clean.searchParams.delete(k));
+      history.replaceState(null, '', clean);
+      if (!email) return false;
+      try {
+        const res = await auth.signInWithEmailLink(a, email.trim(), href);
+        await ensureProfile(toUser(res.user), pendingNewsletter());
+        try { localStorage.removeItem(EMAIL_KEY); } catch { /* */ }
+        return true;
+      } catch (e) { throw new Error(humanError((e as { code?: string }).code || '')); }
+    },
     async signOut() { const { a, auth } = await sdk; await auth.signOut(a); },
     async load(u, preview) {
       const { db, fs } = await sdk;
@@ -185,6 +218,12 @@ function firebaseBackend(): Backend {
 
 function humanError(code: string) {
   switch (code) {
+    case 'auth/invalid-email': return 'Tahle e-mailová adresa nevypadá správně.';
+    case 'auth/missing-email': return 'Zadejte prosím e-mail.';
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code': return 'Odkaz pro přihlášení už vypršel nebo byl použit. Pošlete si prosím nový.';
+    case 'auth/unauthorized-continue-uri': return 'Tato doména zatím není ve Firebase povolená (Authentication → Settings → Authorized domains).';
+    case 'auth/operation-not-allowed': return 'Přihlášení e-mailem zatím není ve Firebase zapnuté.';
     case 'auth/network-request-failed': return 'Nepodařilo se připojit. Zkontrolujte připojení k internetu.';
     case 'auth/too-many-requests':
     case 'auth/quota-exceeded': return 'Příliš mnoho pokusů. Zkuste to prosím za chvíli.';

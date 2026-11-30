@@ -67,6 +67,13 @@ Musí udělat majitel účtu (cca 5 minut), zbytek zařídí automatické nasaze
 - [ ] Projít test podle testovacího odkazu (klíč `TEST_KEY` v `src/config.ts`): `https://advent.kubesuvmed.cz/?test=KLÍČ` (stav k 24. 12.), `&datum=8` (soutěž), `&datum=2` (platné kódy).
 - [ ] **Po testech** klíč vyměnit nebo testovací režim odebrat (klíč je technicky součástí stránky). Testovací otevírání a odpovědi se ukládají odděleně (`openedPreview`, `entries/…_nahled_…`) a do exportu soutěže se nepočítají; testovací účty se ale objeví v exportu kontaktů.
 
+## Přihlášení odkazem do e-mailu (přidáno 30. 11.)
+
+- [ ] Firebase → Authentication → Sign-in method → **Email/Password** → Enable **a zapnout i „Email link (passwordless sign-in)“** → Save.
+- [ ] Firebase → Authentication → **Templates** → Template language **Czech** (e-mail s odkazem pak přijde česky).
+- [ ] Vyzkoušet na testovacím webu, pak potvrdit nasazení na ostrý web.
+- [ ] (volitelně) Templates → vlastní doména odesílatele, aby e-maily nechodily do spamu (přidá DNS záznamy v Shoptetu).
+
 ## Spuštění
 
 - [ ] Vyzkoušet přihlášení přes Google na ostré doméně (i na iPhonu / v Safari).
