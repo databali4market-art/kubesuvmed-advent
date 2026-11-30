@@ -132,10 +132,11 @@ function firebaseBackend(): Backend {
     },
     async signInEmail(email, newsletter) {
       const { a, auth } = await sdk;
-      // po kliknutí na odkaz se uživatel vrátí na úvod kalendáře (doména musí být v Authorized domains)
-      const url = new URL(location.origin + import.meta.env.BASE_URL);
-      url.searchParams.set('prihlaseni', '1');
-      try { await auth.sendSignInLinkToEmail(a, email, { url: url.href, handleCodeInApp: true }); }
+      // po kliknutí na odkaz se uživatel vrátí na úvod kalendáře (doména musí být v Authorized domains).
+      // Kratší odkaz: ve Firebase → Authentication → Templates → „Customize action URL“ nastavte https://advent.kubesuvmed.cz/
+      // – odkaz pak vede rovnou na web a ten si přihlášení dokončí sám (completeEmailLink).
+      const url = location.origin + import.meta.env.BASE_URL;
+      try { await auth.sendSignInLinkToEmail(a, email, { url, handleCodeInApp: true }); }
       catch (e) { throw new Error(humanError((e as { code?: string }).code || '')); }
       try { localStorage.setItem(EMAIL_KEY, email); localStorage.setItem(NEWSLETTER_KEY, newsletter ? '1' : '0'); } catch { /* */ }
       return 'sent';

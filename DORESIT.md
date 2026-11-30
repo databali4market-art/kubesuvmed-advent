@@ -72,7 +72,9 @@ Musí udělat majitel účtu (cca 5 minut), zbytek zařídí automatické nasaze
 - [ ] Firebase → Authentication → Sign-in method → **Email/Password** → Enable **a zapnout i „Email link (passwordless sign-in)“** → Save.
 - [ ] Firebase → Authentication → **Templates** → Template language **Czech** (e-mail s odkazem pak přijde česky).
 - [ ] Vyzkoušet na testovacím webu, pak potvrdit nasazení na ostrý web.
-- [ ] (volitelně) Templates → vlastní doména odesílatele, aby e-maily nechodily do spamu (přidá DNS záznamy v Shoptetu).
+- [ ] Templates → **Customize action URL** → `https://advent.kubesuvmed.cz/` (odkaz v e-mailu povede rovnou na kalendář, ne na firebaseapp.com).
+- [ ] Templates → **Customize domain** u odesílatele → `kubesuvmed.cz` → DNS záznamy, které Firebase ukáže, přidat v **Shoptetu** (správce DNS) → odesílatel `noreply@kubesuvmed.cz`, e-maily méně do spamu.
+- [ ] Templates → upravit předmět a jméno odesílatele (např. „Kubešova medová manufaktura“).
 
 ## Spuštění
 
