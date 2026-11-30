@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Eye, Gift, Music, Share2, Sparkles, Volume2, VolumeX, LogIn, Heart, Leaf, Truck, Award } from 'lucide-react';
 import { availableDay, BASE, CONTEST_DAYS, doors as ALL_DOORS } from './content';
-import { CONTENT_MODE, DEMO_MODE, LEGAL, LIVE_HOST, NAHLED_BUILD, OPERATOR, PREVIEW_KEY, RULES_URL } from './config';
+import { CONTENT_MODE, DEMO_MODE, LEGAL, LIVE_HOST, NAHLED_BUILD, OPERATOR, PREVIEW_KEY, RULES_URL, TEST_KEY } from './config';
 import { backend } from './backend';
 import type { Door, Progress, User } from './types';
 import { Honeycomb } from './components/Honeycomb';
@@ -17,6 +17,23 @@ const F = A + 'foto/';
 const SHOP = 'https://www.kubesuvmed.cz/';
 const EVE = Date.parse('2026-12-24T00:00:00+01:00');
 const draft = CONTENT_MODE !== 'live';
+
+/** Testovací režim: vrací simulovaný den v prosinci (1–24), nebo 0. */
+function readTest(): number {
+  try {
+    const url = new URL(location.href);
+    const k = url.searchParams.get('test');
+    if (k !== null) {
+      if (k === TEST_KEY) {
+        const d = Math.round(Number(url.searchParams.get('datum') || 24));
+        sessionStorage.setItem('kmed-test', String(d >= 1 && d <= 24 ? d : 24));
+      } else sessionStorage.removeItem('kmed-test');
+      url.searchParams.delete('test'); url.searchParams.delete('datum');
+      history.replaceState(null, '', url);
+    }
+    return Number(sessionStorage.getItem('kmed-test')) || 0;
+  } catch { return 0; }
+}
 
 function readPreview(): boolean {
   if (location.hostname === LIVE_HOST) return false; // na ostrém webu se okénka dopředu neotevřou
@@ -52,9 +69,10 @@ function loadGuest(): Progress { try { return { ...EMPTY, ...JSON.parse(localSto
 function saveGuest(p: Progress) { try { localStorage.setItem(GUEST_KEY, JSON.stringify(p)); } catch { /* */ } }
 
 export default function App() {
-  const [preview, setPreview] = useState(() => DEMO_MODE || readPreview());
-  const [today, setToday] = useState(() => availableDay());
-  const max = preview ? 24 : today;
+  const [testDay, setTestDay] = useState(() => readTest());
+  const [preview, setPreview] = useState(() => DEMO_MODE || testDay > 0 || readPreview());
+  const [today, setToday] = useState(() => testDay || availableDay());
+  const max = testDay || (preview ? 24 : today);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [progress, setProgress] = useState<Progress>({ opened: {}, entries: [], newsletter: false });
@@ -91,7 +109,7 @@ export default function App() {
   }, [user, preview, notify]);
 
   // půlnoc → nové okénko
-  useEffect(() => { const id = setInterval(() => setToday(availableDay()), 30000); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => setToday(testDay || availableDay()), 30000); return () => clearInterval(id); }, [testDay]);
 
   const openedMap = useMemo(() => {
     const m = new Map<number, Door['type']>();
@@ -185,7 +203,8 @@ export default function App() {
 
   const door = modalDay ? ALL_DOORS[modalDay - 1] : null;
   const openedCount = openedMap.size;
-  const status = preview ? 'Režim náhledu – všechna okénka jsou odemčená'
+  const status = testDay ? `Testovací režim – simulace stavu k ${testDay}. prosinci`
+    : preview ? 'Režim náhledu – všechna okénka jsou odemčená'
     : max === 0 ? 'První okénko otevřeme 1. prosince o půlnoci'
     : max >= 24 ? 'Všechna okénka jsou odemčená. Veselé Vánoce!'
     : openedMap.has(max) ? `Dnešní okénko máte otevřené. Zítra čeká ${max + 1}.`
@@ -193,9 +212,14 @@ export default function App() {
 
   return (
     <>
-      {preview && (
+      {testDay > 0 ? (
+        <div className="preview-bar test">
+          <Eye size={15} /> Testovací režim: simulace {testDay}. prosince · data se ukládají odděleně od ostrých
+          <button onClick={() => { try { sessionStorage.removeItem('kmed-test'); sessionStorage.removeItem('kmed-nahled'); } catch { /* */ } setTestDay(0); setPreview(false); setToday(availableDay()); }}>Ukončit</button>
+        </div>
+      ) : preview && (
         <div className="preview-bar">
-          <Eye size={15} /> {NAHLED_BUILD ? 'Náhled ke kontrole – vše odemčené, bez přihlášení. Žluté rámečky = k potvrzení' : DEMO_MODE ? 'Ukázková verze pro prezentaci – všechna okénka lze proklikat bez přihlášení' : 'Náhled: všechna okénka odemčená'}{draft && !DEMO_MODE ? ' · žluté poznámky „K potvrzení“ vidí jen náhled' : ''}
+          <Eye size={15} /> {NAHLED_BUILD ? 'Náhled ke kontrole – vše odemčené, bez přihlášení' : DEMO_MODE ? 'Ukázková verze pro prezentaci – všechna okénka lze proklikat bez přihlášení' : 'Náhled: všechna okénka odemčená'}{draft && !DEMO_MODE ? ' · žluté poznámky „K potvrzení“ vidí jen náhled' : ''}
           {!DEMO_MODE && <button onClick={() => { try { sessionStorage.removeItem('kmed-nahled'); } catch { /* */ } setPreview(false); }}>Ukončit</button>}
         </div>
       )}
@@ -418,6 +442,7 @@ export default function App() {
       />
       <GiftsDrawer
         open={drawer}
+        today={today}
         user={user}
         newsletter={progress.newsletter}
         doors={openedDoors}

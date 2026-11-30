@@ -34,6 +34,14 @@ export const CONTENT_MODE: 'draft' | 'live' = 'live';
  */
 export const PREVIEW_KEY = 'medovyadvent';
 
+/**
+ * Testovací režim i na ostré doméně: ?test=KLÍČ (volitelně &datum=1–24, výchozí 24).
+ * Simuluje zvolený den (odemčená okénka, platnost kódů, uzávěrka soutěže), přihlášení zůstává povinné
+ * a data se ukládají odděleně od ostrých (do exportu soutěže se nepočítají). Vypnutí: ?test=off.
+ * Po dokončení testů klíč vyměňte nebo režim odeberte – klíč je technicky součástí stránky.
+ */
+export const TEST_KEY = 'kubes-test-b71a92';
+
 /** Ostrá doména kalendáře. Na ní je náhled (?nahled=…) vypnutý, aby si nikdo neodemkl okénka dopředu. */
 export const LIVE_HOST = 'advent.kubesuvmed.cz';
 
