@@ -1,6 +1,5 @@
 # Nasazení – stejně jako u Mobil Maják (Firebase Hosting, tarif Spark, projekt kubesuvmed-advent-91953):
 #   push do main      → TESTOVACÍ web https://kubesuvmed-test.web.app (druhý web v projektu)
-#                       + NÁHLED bez přihlášení na GitHub Pages (https://databali4market-art.github.io/kubesuvmed-advent/)
 #   push do produkce  → OSTRÝ web (advent.kubesuvmed.cz)
 # firestore.rules se nasazují v obou případech (testovací i ostrý web sdílí jednu databázi).
 # Potřebuje v GitHubu (Settings → Secrets and variables → Actions):
@@ -66,32 +65,3 @@ jobs:
         if: env.HAS_KEY == 'true'
         continue-on-error: true
         run: npx --yes firebase-tools@15 deploy --only firestore:rules --project "$PROJECT" --non-interactive
-
-  # Náhled ke kontrole bez přihlášení (vše odemčené, žluté poznámky). Po spuštění kampaně lze smazat.
-  nahled:
-    if: github.ref_name == 'main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Sestavení náhledu
-        run: npm run build
-        env:
-          VITE_NAHLED: '1'
-          BASE_PATH: /kubesuvmed-advent/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v4

@@ -47,7 +47,6 @@ npm run build    # výstup v dist/
 
 - **Ostrý web**: Firebase Hosting, `https://advent.kubesuvmed.cz` (technicky i `https://kubesuvmed-advent-91953.web.app`). Nasazuje se jen z větve **`produkce`**.
 - **Testovací web**: `https://kubesuvmed-test.web.app` (druhý web ve stejném Firebase projektu, zdarma). Nasazuje se po každém pushi do **`main`**.
-- **Náhled bez přihlášení** na GitHub Pages (https://databali4market-art.github.io/kubesuvmed-advent/), také z `main` – vše odemčené, se žlutými poznámkami „K potvrzení“.
 - Tarif **Spark (zdarma)**: hosting 360 MB přenosu denně. Při blížícím se limitu (Firebase → Hosting → Usage) přepnout projekt na Blaze – web se nevypne, platí se 0,15 $/GB navíc.
 - **Přihlášení** přes Google nebo odkazem do e-mailu (Email link, nutné zapnout ve Firebase → Authentication → Email/Password → Email link). Bez přihlášení se okénka neotevřou (`DEMO_MODE = false`).
 - **Data** ve Firestore: `users/{uid}` (e-mail, jméno, otevřená okénka, souhlas s newsletterem vč. data a znění), `entries` (soutěžní odpovědi).
@@ -109,7 +108,7 @@ Podrobný seznam otevřených bodů je v [DORESIT.md](DORESIT.md).
 
 ## Náhled před 1. prosincem
 
-`?nahled=medovyadvent` odemkne všechna okénka (vypnutí `?nahled=off`). Náhledová otevření a soutěžní odpovědi se ukládají odděleně od ostrých a do exportu se nepočítají.
+Od spuštění jen při vývoji (`npm run dev`): `?nahled=medovyadvent` odemkne všechna okénka (vypnutí `?nahled=off`), `?test=KLÍČ&datum=N` simuluje den. Náhledová otevření a soutěžní odpovědi se ukládají odděleně od ostrých a do exportu se nepočítají.
 
 ## Hudba
 

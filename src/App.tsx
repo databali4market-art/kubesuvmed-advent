@@ -20,6 +20,7 @@ const draft = CONTENT_MODE !== 'live';
 
 /** Testovací režim: vrací simulovaný den v prosinci (1–24), nebo 0. */
 function readTest(): number {
+  if (!import.meta.env.DEV) return 0; // po spuštění jen při vývoji (npm run dev), na webu vypnuto
   try {
     const url = new URL(location.href);
     const k = url.searchParams.get('test');
@@ -36,7 +37,7 @@ function readTest(): number {
 }
 
 function readPreview(): boolean {
-  if (location.hostname === LIVE_HOST) return false; // na ostrém webu se okénka dopředu neotevřou
+  if (!import.meta.env.DEV || location.hostname === LIVE_HOST) return false; // po spuštění jen při vývoji
   try {
     const url = new URL(location.href);
     const q = url.searchParams.get('nahled');
