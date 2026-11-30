@@ -30,7 +30,7 @@ Pošlete je a vyměním je (do té doby jsou v okénkách ilustrace z brandovýc
 
 ## Pravidla databáze – nutné vložit ručně
 
-- [ ] **Soutěž se přesunula na 8. 12. → `firestore.rules` se změnila** (povolený den soutěže). Firebase konzole → Firestore Database → Rules → vložit celý obsah `firestore.rules` → Publish. Bez toho nepůjde odeslat soutěžní odpověď.
+- [x] **Soutěž se přesunula na 8. 12. → `firestore.rules` se změnila** (povolený den soutěže). Firebase konzole → Firestore Database → Rules → vložit celý obsah `firestore.rules` → Publish. Bez toho nepůjde odeslat soutěžní odpověď.
 
 ## Shoptet
 
@@ -46,33 +46,33 @@ Musí udělat majitel účtu (cca 5 minut), zbytek zařídí automatické nasaze
 - [ ] **Přihlášení Google:** Firebase Console → Build → Authentication → Get started → Google → Enable → e-mail podpory → Save.
 - [ ] **Klíč pro GitHub:** Project settings → Service accounts → Generate new private key → obsah souboru vložit v GitHubu (repo → Settings → Secrets and variables → Actions → New repository secret) jako `FIREBASE_SERVICE_ACCOUNT`, soubor smazat.
 - [ ] **Role:** Google Cloud → IAM → účet `firebase-adminsdk-…@kubesuvmed-advent-91953.iam.gserviceaccount.com` → přidat roli **Service Usage Consumer**.
-- [x] Databáze Firestore založená, pravidla `firestore.rules` vložená ručně (23. 11.). **Při změně `firestore.rules` je vložte znovu ručně** (Firestore Database → Rules → Publish), nebo klíči přidejte roli **Firebase Rules Admin** a nasazení je nahraje samo.
+- [x] Databáze Firestore založená, pravidla `firestore.rules` vložená ručně (23. 11.). **Klíč má od 30. 11. roli Firebase Rules Admin – pravidla nahrává nasazení samo.**
 - [ ] Authentication → Settings → Authorized domains → přidat testovací doménu `kubesuvmed-test.web.app`.
 - [ ] Vyzkoušet na testovacím webu: přihlášení Google, otevření okénka, `/?admin` → stažení CSV.
 - [ ] Napsat Claudovi → spustí nasazení: založí databázi Firestore (eur3), nahraje pravidla a testovací web (preview kanál `test`). Průvodce Hostingem ani `npm install -g firebase-tools` není potřeba.
 - [ ] Google Cloud → OAuth consent screen / Branding: název „Kubešova medová manufaktura“, logo, odkaz na zásady (nepovinné, ale hezčí přihlašovací okno).
 - [ ] Správci: další Google účty do `ADMIN_EMAILS` (`src/config.ts`) **i** do `isAdmin()` (`firestore.rules`).
-- [ ] Po spuštění: odebrat náhled na GitHub Pages (job `nahled` v `.github/workflows/deploy.yml`) a Pages vypnout.
+- [x] Po spuštění: odebrat náhled na GitHub Pages (job `nahled` v `.github/workflows/deploy.yml`) a Pages vypnout.
 - [ ] Repo přepnout na soukromé (Settings → General → Change visibility), jako Mobil Maják – pak ale GitHub Pages na bezplatném účtu nepoběží.
 
 ## Ostrý web a doména (před spuštěním, postup v README)
 
-- [ ] Firebase → Hosting → Add custom domain `advent.kubesuvmed.cz` + DNS záznamy u správce domény (na Cloudflare šedý mráček).
+- [x] Firebase → Hosting → Add custom domain `advent.kubesuvmed.cz` + DNS záznamy u správce domény (na Cloudflare šedý mráček).
 - [ ] Firebase → Authentication → Authorized domains: `advent.kubesuvmed.cz` a doména testovacího kanálu.
 - [ ] Google Cloud → OAuth klient → redirect URI `https://advent.kubesuvmed.cz/__/auth/handler`.
-- [ ] Založit větev `produkce` z hotového `main` (tím se nasadí ostrý web).
+- [x] Založit větev `produkce` z hotového `main` (tím se nasadí ostrý web).
 
 ## Finální test na ostré doméně (30. 11.)
 
 - [ ] Projít test podle testovacího odkazu (klíč `TEST_KEY` v `src/config.ts`): `https://advent.kubesuvmed.cz/?test=KLÍČ` (stav k 24. 12.), `&datum=8` (soutěž), `&datum=2` (platné kódy).
-- [ ] **Po testech** klíč vyměnit nebo testovací režim odebrat (klíč je technicky součástí stránky). Testovací otevírání a odpovědi se ukládají odděleně (`openedPreview`, `entries/…_nahled_…`) a do exportu soutěže se nepočítají; testovací účty se ale objeví v exportu kontaktů.
+- [x] **Po testech** klíč vyměnit nebo testovací režim odebrat (klíč je technicky součástí stránky). Testovací otevírání a odpovědi se ukládají odděleně (`openedPreview`, `entries/…_nahled_…`) a do exportu soutěže se nepočítají; testovací účty se ale objeví v exportu kontaktů.
 
 ## Přihlášení odkazem do e-mailu (přidáno 30. 11.)
 
 - [ ] Firebase → Authentication → Sign-in method → **Email/Password** → Enable **a zapnout i „Email link (passwordless sign-in)“** → Save.
 - [ ] Firebase → Authentication → **Templates** → Template language **Czech** (e-mail s odkazem pak přijde česky).
 - [ ] Vyzkoušet na testovacím webu, pak potvrdit nasazení na ostrý web.
-- [ ] Templates → **Customize action URL** → `https://advent.kubesuvmed.cz/` (odkaz v e-mailu povede rovnou na kalendář, ne na firebaseapp.com).
+- [ ] Templates → **Customize action URL** → `https://advent.kubesuvmed.cz/__/auth/action` (odkaz v e-mailu povede rovnou na kalendář, ne na firebaseapp.com).
 - [ ] Templates → **Customize domain** u odesílatele → `kubesuvmed.cz` → DNS záznamy, které Firebase ukáže, přidat v **Shoptetu** (správce DNS) → odesílatel `noreply@kubesuvmed.cz`, e-maily méně do spamu.
 - [ ] Templates → upravit předmět a jméno odesílatele (např. „Kubešova medová manufaktura“).
 

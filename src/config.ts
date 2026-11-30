@@ -30,7 +30,7 @@ export const CONTENT_MODE: 'draft' | 'live' = 'live';
 
 /**
  * Klíč pro náhled všech okének před 1. prosincem: otevřete web s ?nahled=KLÍČ
- * (vypnutí: ?nahled=off). Kalendář je statický, takže nejde o zabezpečení – jen o pohodlné testování.
+ * (vypnutí: ?nahled=off). Od spuštění funguje jen při vývoji (npm run dev).
  */
 export const PREVIEW_KEY = 'medovyadvent';
 
@@ -38,7 +38,7 @@ export const PREVIEW_KEY = 'medovyadvent';
  * Testovací režim i na ostré doméně: ?test=KLÍČ (volitelně &datum=1–24, výchozí 24).
  * Simuluje zvolený den (odemčená okénka, platnost kódů, uzávěrka soutěže), přihlášení zůstává povinné
  * a data se ukládají odděleně od ostrých (do exportu soutěže se nepočítají). Vypnutí: ?test=off.
- * Po dokončení testů klíč vyměňte nebo režim odeberte – klíč je technicky součástí stránky.
+ * Od spuštění (30. 11.) funguje jen při vývoji (npm run dev) – v sestaveném webu je režim i klíč vypnutý.
  */
 export const TEST_KEY = 'kubes-test-b71a92';
 
