@@ -13,7 +13,9 @@ import { BASE } from '../content';
 /** CSV pro Excel v češtině: středníky, UTF-8 s BOM */
 function toCsv(header: string[], rows: (string | number | boolean)[][]) {
   const cell = (v: string | number | boolean) => {
-    const s = typeof v === 'boolean' ? (v ? 'ano' : 'ne') : String(v);
+    let s = typeof v === 'boolean' ? (v ? 'ano' : 'ne') : String(v);
+    // ochrana proti vzorcům v Excelu (jméno nebo odpověď začínající =, +, -, @, tabulátorem…)
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');

@@ -13,10 +13,25 @@ service cloud.firestore {
         ];
     }
 
+    // Přihlášený uživatel s OVĚŘENÝM e-mailem (Google i odkaz do e-mailu ho mají ověřený vždy).
+    // Brání tomu, aby si někdo přes veřejný klíč založil účet heslem s cizím e-mailem
+    // a zapsal za něj „souhlas s newsletterem“ nebo soutěžní odpověď.
+    function verifiedSelf(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    // Soutěž 8. 12. – přijímá odpovědi od 8. 12. 0:00 do 13. 12. 23:59 českého času (UTC+1).
+    // Testovací odpovědi (…_nahled_…) jdou kdykoli a do exportu se nepočítají.
+    function contestOpen() {
+      return request.time >= timestamp.date(2026, 12, 7) + duration.value(23, 'h')
+        && request.time < timestamp.date(2026, 12, 13) + duration.value(23, 'h');
+    }
+
     // Profil a postup uživatele: každý čte a zapisuje jen svůj dokument, správce čte všechny.
     match /users/{uid} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if verifiedSelf(uid)
         && request.resource.data.keys().hasOnly(['email', 'name', 'newsletter', 'newsletterAt', 'newsletterConsent',
              'newsletterRevokedAt', 'newsletterAsked', 'createdAt', 'lastSeenAt', 'opened', 'openedPreview', 'entries', 'entriesPreview'])
         && request.resource.data.email == request.auth.token.email.lower()
@@ -26,9 +41,10 @@ service cloud.firestore {
 
     // Soutěžní odpovědi: jen vlastní, jen jednou (bez úprav), max. 1000 znaků. Správce čte všechny.
     match /entries/{entryId} {
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
+      allow create: if verifiedSelf(request.resource.data.uid)
         && entryId.matches(request.auth.uid + '_(nahled_)?[0-9]+')
+        && request.resource.data.preview == entryId.matches(request.auth.uid + '_nahled_[0-9]+')
+        && (request.resource.data.preview == true || contestOpen())
         && request.resource.data.answer is string
         && request.resource.data.answer.size() >= 3
         && request.resource.data.answer.size() <= 1000
