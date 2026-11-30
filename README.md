@@ -1,6 +1,6 @@
 # Medový advent 2026 – Kubešova medová manufaktura
 
-Statický web (Vite + React + TypeScript): 24 buněk medové plástve, které se odemykají každý den o půlnoci (Europe/Prague). Přihlášení jen přes **Google** (Firebase Authentication), data (otevřená okénka, soutěžní odpovědi, souhlas s newsletterem) ve **Firestore**. Web běží na **Firebase Hosting** (tarif Spark zdarma): ostrý na `advent.kubesuvmed.cz`, testovací na preview kanálu `test`. Obsah vychází z tabulky „Kubeš advent“. Postup nasazení je stejný jako u kalendáře Mobil Maják.
+Statický web (Vite + React + TypeScript): 24 buněk medové plástve, které se odemykají každý den o půlnoci (Europe/Prague). Přihlášení přes **Google** nebo **odkazem do e-mailu** (Firebase Authentication), data (otevřená okénka, soutěžní odpovědi, souhlas s newsletterem) ve **Firestore**. Web běží na **Firebase Hosting** (tarif Spark zdarma): ostrý na `advent.kubesuvmed.cz`, testovací na preview kanálu `test`. Obsah vychází z tabulky „Kubeš advent“. Postup nasazení je stejný jako u kalendáře Mobil Maják.
 
 ## Co kde je
 
@@ -49,7 +49,7 @@ npm run build    # výstup v dist/
 - **Testovací web**: `https://kubesuvmed-test.web.app` (druhý web ve stejném Firebase projektu, zdarma). Nasazuje se po každém pushi do **`main`**.
 - **Náhled bez přihlášení** na GitHub Pages (https://databali4market-art.github.io/kubesuvmed-advent/), také z `main` – vše odemčené, se žlutými poznámkami „K potvrzení“.
 - Tarif **Spark (zdarma)**: hosting 360 MB přenosu denně. Při blížícím se limitu (Firebase → Hosting → Usage) přepnout projekt na Blaze – web se nevypne, platí se 0,15 $/GB navíc.
-- **Přihlášení** jen přes Google. Bez přihlášení se okénka neotevřou (`DEMO_MODE = false`).
+- **Přihlášení** přes Google nebo odkazem do e-mailu (Email link, nutné zapnout ve Firebase → Authentication → Email/Password → Email link). Bez přihlášení se okénka neotevřou (`DEMO_MODE = false`).
 - **Data** ve Firestore: `users/{uid}` (e-mail, jméno, otevřená okénka, souhlas s newsletterem vč. data a znění), `entries` (soutěžní odpovědi).
 - **E-maily** stahuje správce na `https://advent.kubesuvmed.cz/?admin` jako CSV (newsletter / všichni přihlášení / soutěžní odpovědi).
 

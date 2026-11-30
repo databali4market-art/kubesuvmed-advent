@@ -98,6 +98,7 @@ export default function App() {
   // přihlášení
   useEffect(() => {
     let off: (() => void) | undefined;
+    backend.completeEmailLink().then((ok) => ok && notify('Jste přihlášeni. Krásný advent!')).catch((e) => notify((e as Error).message));
     backend.watch((u) => { setUser(u); setAuthReady(true); }).then((f) => { off = f; });
     return () => off?.();
   }, [notify]);
