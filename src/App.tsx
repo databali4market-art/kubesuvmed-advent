@@ -6,7 +6,7 @@ import { backend } from './backend';
 import type { Door, Progress, User } from './types';
 import { Honeycomb } from './components/Honeycomb';
 import { DoorModal } from './components/DoorModal';
-import { LoginDialog } from './components/LoginDialog';
+import { LoginDialog, EmailConfirmDialog } from './components/LoginDialog';
 import { GiftsDrawer } from './components/GiftsDrawer';
 import { Bee, Botany, Celebrate, Snow } from './components/Decor';
 
@@ -80,6 +80,7 @@ export default function App() {
   const [opening, setOpening] = useState<number | null>(null);
   const [login, setLogin] = useState<{ open: boolean; reason?: string; pendingDay?: number }>({ open: false });
   const [drawer, setDrawer] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const [toast, setToast] = useState('');
   const [burst, setBurst] = useState(0);
   const [sound, setSound] = useState(false);
@@ -98,7 +99,7 @@ export default function App() {
   // přihlášení
   useEffect(() => {
     let off: (() => void) | undefined;
-    backend.completeEmailLink().then((ok) => ok && notify('Jste přihlášeni. Krásný advent!')).catch((e) => notify((e as Error).message));
+    backend.completeEmailLink().then((r) => { if (r === 'done') notify('Jste přihlášeni. Krásný advent!'); if (r === 'need-email') setConfirmEmail(true); }).catch((e) => notify((e as Error).message));
     backend.watch((u) => { setUser(u); setAuthReady(true); }).then((f) => { off = f; });
     return () => off?.();
   }, [notify]);
@@ -434,6 +435,11 @@ export default function App() {
           setProgress((p) => { const n = { ...p, entries: [...p.entries, day] }; if (!user) saveGuest(n); return n; });
           setBurst((b) => b + 1);
         }}
+      />
+      <EmailConfirmDialog
+        open={confirmEmail}
+        onClose={() => setConfirmEmail(false)}
+        onDone={() => { setConfirmEmail(false); notify('Jste přihlášeni. Krásný advent!'); }}
       />
       <LoginDialog
         open={login.open}

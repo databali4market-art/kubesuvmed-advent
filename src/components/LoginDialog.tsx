@@ -107,3 +107,49 @@ export function LoginDialog({ open, reason, onClose, onSignedIn }: Props) {
     </dialog>
   );
 }
+
+/** Potvrzení e-mailu, když je odkaz z e-mailu otevřený v jiném prohlížeči nebo zařízení (místo systémového dotazu). */
+export function EmailConfirmDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const d = ref.current!;
+    if (open && !d.open) { d.showModal(); setError(''); }
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const r = await backend.completeEmailLink(email);
+      if (r === 'done') onDone();
+    } catch (er) { setError((er as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <dialog ref={ref} className="login" aria-labelledby="confirm-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="login-card">
+        <button className="modal-close" aria-label="Zavřít" onClick={onClose}><X size={20} /></button>
+        <Botany plant="borovice" className="login-pine" />
+        <img className="login-logo" src={BASE + 'media/foto/logo.webp'} alt="Kubešova medová manufaktura" />
+        <div className="eyebrow center">Už jen krůček</div>
+        <h2 id="confirm-title">Potvrďte svůj e-mail</h2>
+        <p className="login-lead">Odkaz jste otevřeli v jiném prohlížeči nebo zařízení. Pro jistotu prosím zadejte e-mail, na který vám přišel.</p>
+        <form onSubmit={submit} className="login-form">
+          <label htmlFor="confirm-email" className="sr-only">E-mail</label>
+          <div className="input-icon">
+            <Mail size={18} />
+            <input id="confirm-email" type="email" required autoFocus autoComplete="email" placeholder="vas@email.cz" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <button className="btn primary" disabled={busy}>{busy ? 'Přihlašuji…' : 'Dokončit přihlášení'} <ArrowRight size={17} /></button>
+        </form>
+        {error && <div className="form-error" role="alert">{error}</div>}
+      </div>
+    </dialog>
+  );
+}

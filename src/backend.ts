@@ -18,8 +18,12 @@ export interface Backend {
   signInGoogle(newsletter: boolean): Promise<void>;
   /** Firebase: pošle přihlašovací odkaz do e-mailu ('sent'); ukázkový režim: rovnou přihlásí ('signed-in') */
   signInEmail(email: string, newsletter: boolean): Promise<'sent' | 'signed-in'>;
-  /** dokončí přihlášení, pokud byla stránka otevřena z odkazu v e-mailu */
-  completeEmailLink(): Promise<boolean>;
+  /**
+   * Dokončí přihlášení, pokud byla stránka otevřena z odkazu v e-mailu.
+   * 'need-email' = odkaz otevřený v jiném prohlížeči/zařízení – web se zeptá na e-mail vlastním oknem
+   * a zavolá completeEmailLink(email).
+   */
+  completeEmailLink(email?: string): Promise<'none' | 'done' | 'need-email'>;
   signOut(): Promise<void>;
   load(u: User, preview: boolean): Promise<Progress>;
   markOpened(u: User, day: number, preview: boolean): Promise<void>;
@@ -55,7 +59,7 @@ function localBackend(): Backend {
       listener?.(u);
       return 'signed-in';
     },
-    async completeEmailLink() { return false; },
+    async completeEmailLink() { return 'none' as const; },
     async signOut() { try { localStorage.removeItem(LOCAL_USER); } catch { /* */ } listener?.(null); },
     async load(u, preview) { return getP(u, preview); },
     async markOpened(u, day, preview) { const p = getP(u, preview); p.opened[day] ||= new Date().toISOString(); setP(u, preview, p); },
@@ -102,6 +106,8 @@ function firebaseBackend(): Backend {
     if (!snap.exists()) await fs.setDoc(ref, { email: u.email, name: u.name, newsletter: false, createdAt: now, lastSeenAt: now, opened: {}, entries: [], ...consent });
     else await fs.updateDoc(ref, { email: u.email, name: u.name, lastSeenAt: now, ...consent });
   }
+  /** odkaz z e-mailu čekající na zadání adresy (otevřený v jiném prohlížeči) */
+  let pendingLink: string | null = null;
   const pendingNewsletter = () => { try { return localStorage.getItem(NEWSLETTER_KEY) === '1'; } catch { return false; } };
 
   return {
@@ -141,24 +147,31 @@ function firebaseBackend(): Backend {
       try { localStorage.setItem(EMAIL_KEY, email); localStorage.setItem(NEWSLETTER_KEY, newsletter ? '1' : '0'); } catch { /* */ }
       return 'sent';
     },
-    async completeEmailLink() {
+    async completeEmailLink(typedEmail) {
       const { a, auth } = await sdk;
-      const href = location.href;
-      if (!auth.isSignInWithEmailLink(a, href)) return false;
-      let email: string | null = null;
-      try { email = localStorage.getItem(EMAIL_KEY); } catch { /* */ }
-      // odkaz otevřený na jiném zařízení / v jiném prohlížeči – e-mail si musíme vyžádat znovu
-      if (!email) email = window.prompt('Pro dokončení přihlášení zadejte prosím e-mail, na který přišel odkaz:');
-      const clean = new URL(href);
-      ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'prihlaseni', 'tenantId'].forEach((k) => clean.searchParams.delete(k));
-      history.replaceState(null, '', clean);
-      if (!email) return false;
+      if (!pendingLink) {
+        const href = location.href;
+        if (!auth.isSignInWithEmailLink(a, href)) return 'none';
+        pendingLink = href;
+        const clean = new URL(href);
+        ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'prihlaseni', 'tenantId'].forEach((k) => clean.searchParams.delete(k));
+        history.replaceState(null, '', clean);
+      }
+      let email = typedEmail?.trim() || null;
+      if (!email) { try { email = localStorage.getItem(EMAIL_KEY); } catch { /* */ } }
+      if (!email) return 'need-email';
       try {
-        const res = await auth.signInWithEmailLink(a, email.trim(), href);
+        const res = await auth.signInWithEmailLink(a, email, pendingLink);
+        pendingLink = null;
         await ensureProfile(toUser(res.user), pendingNewsletter());
         try { localStorage.removeItem(EMAIL_KEY); } catch { /* */ }
-        return true;
-      } catch (e) { throw new Error(humanError((e as { code?: string }).code || '')); }
+        return 'done';
+      } catch (e) {
+        const code = (e as { code?: string }).code || '';
+        if (code === 'auth/invalid-email') throw new Error('Tenhle e-mail nesouhlasí s adresou, na kterou přišel odkaz. Zkuste to prosím znovu.');
+        pendingLink = null;
+        throw new Error(humanError(code));
+      }
     },
     async signOut() { const { a, auth } = await sdk; await auth.signOut(a); },
     async load(u, preview) {
